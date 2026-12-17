@@ -10,9 +10,9 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: 'http://localhost:8080',
+        target: 'http://localhost:5000',
         changeOrigin: true,
-        // Remove 'rewrite' if your Spring Boot uses server.servlet.context-path=/api
+        // The Express API serves everything under /api, so no rewrite is needed
       }
     }
   }

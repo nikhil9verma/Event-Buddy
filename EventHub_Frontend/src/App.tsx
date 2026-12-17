@@ -7,8 +7,6 @@ import CreateEventPage from './pages/CreateEventPage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
 import ProfilePage from './pages/ProfilePage'
-import MyRegistrationsPage from './pages/MyRegistrationsPage'
-import AnalyticsPage from './pages/AnalyticsPage'
 import MyEventsPage from './pages/MyEventPage'
 import ErrorBoundary from './components/common/ErrorBoundary'
 import ForgotPasswordPage from './pages/ForgotPassword'
@@ -55,18 +53,8 @@ export default function App() {
             </ProtectedRoute>
           } />
 
-          <Route path="events/:id/analytics" element={
-            <ProtectedRoute roles={['HOST', 'SUPER_ADMIN']}>
-              <AnalyticsPage />
-            </ProtectedRoute>
-          } />
-
           <Route path="profile" element={
             <ProtectedRoute><ProfilePage /></ProtectedRoute>
-          } />
-
-          <Route path="my-registrations" element={
-            <ProtectedRoute><MyRegistrationsPage /></ProtectedRoute>
           } />
 
           <Route path="my-events" element={

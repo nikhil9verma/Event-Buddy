@@ -5,10 +5,10 @@ import { eventsApi } from '../api/Endpoints'
 import { useState } from 'react'
 import type { EventStatus, Event } from '../types'
 import DeleteEventModal from '../components/event/DeleteEventModal'
+import { safeApplyUrl } from '../utils/applyLink'
 
 const STATUS_BADGE: Record<EventStatus, string> = {
   ACTIVE: 'badge-sage',
-  FULL: 'bg-amber-50 text-amber-700 border-amber-200',
   COMPLETED: 'badge-ink',
   SUSPENDED: 'badge-crimson',
 }
@@ -50,7 +50,6 @@ export default function MyEventsPage() {
       ) : (
         <div className="space-y-3">
           {events.map((event: Event) => {
-            const fillPct = Math.min(100, (event.registrationCount / event.maxParticipants) * 100)
             return (
               <div key={event.id} className="card p-5">
                 <div className="flex items-center justify-between gap-4">
@@ -66,24 +65,22 @@ export default function MyEventsPage() {
                     <div className="flex items-center gap-4 text-xs text-ink-600/50 font-sans">
                       <span>📅 {format(new Date(event.eventDate), 'MMM d, yyyy')}</span>
                       <span>📍 {event.venue}</span>
-                      <span>👥 {event.registrationCount}/{event.maxParticipants}</span>
                     </div>
-                    <div className="mt-3 max-w-xs">
-                      <div className="progress-bar">
-                        <div
-                          className={`progress-fill ${fillPct >= 100 ? 'bg-crimson' : fillPct >= 75 ? 'bg-amber-500' : 'bg-sage'}`}
-                          style={{ width: `${fillPct}%` }}
-                        />
-                      </div>
+                    <div className="mt-2 text-xs font-sans truncate">
+                      {safeApplyUrl(event.applyLink) ? (
+                        <a href={safeApplyUrl(event.applyLink)!} target="_blank" rel="noopener noreferrer" className="text-ink-500 hover:text-ink-900 underline decoration-dotted">
+                          🔗 {event.applyLink}
+                        </a>
+                      ) : (
+                        <Link to={`/events/${event.id}/edit`} className="text-amber-700 font-semibold">
+                          ⚠️ No apply link yet: add one
+                        </Link>
+                      )}
                     </div>
                   </div>
                   
-                  {/* Reorganized Action Buttons: Analytics beside, Edit above Delete */}
+                  {/* Actions: Edit above Delete */}
                   <div className="flex items-center gap-3 flex-shrink-0">
-                    <Link to={`/events/${event.id}/analytics`} className="btn-outline py-2 px-3 text-xs h-fit">
-                      📊 Analytics
-                    </Link>
-                    
                     <div className="flex flex-col gap-2">
                       <Link 
                         to={`/events/${event.id}/edit`} 

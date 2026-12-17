@@ -104,13 +104,6 @@ export const adminApi = {
 
 // ─── Events API ────────────────────────────────────────────────────────────────
 export const eventsApi = {
-  // ─── TEAM MANAGEMENT ───
-  acceptInvite: (eventId: number) => api.post(`/events/${eventId}/team/accept`),
-  declineInvite: (eventId: number) => api.delete(`/events/${eventId}/team/decline`),
-  getMyTeam: (eventId: number) => api.get(`/events/${eventId}/team`),
-  addTeamMembers: (eventId: number, emails: string[]) => api.post(`/events/${eventId}/team/add`, { emails }),
-  
-  // ─── GENERAL EVENT MANAGEMENT ───
   getEvents: (filters: Record<string, any>) =>
     api.get('/events', { params: filters }),
 
@@ -122,9 +115,6 @@ export const eventsApi = {
 
   updateEvent: (id: number, data: Record<string, any>) =>
     api.put(`/events/${id}`, data),
-  
-  getAttendees: (id: number) =>
-    api.get(`/events/${id}/attendees`),
   
   uploadPoster: (id: number, file: File) => {
     const form = new FormData()
@@ -148,24 +138,9 @@ export const eventsApi = {
   getMyEvents: (page: number) =>
     api.get('/events/my-events', { params: { page, size: 10 } }),
 
-  register: (id: number, data?: any) =>
-    api.post(`/events/${id}/register`, data),
-
-  cancelRegistration: (id: number) =>
-    api.delete(`/events/${id}/register`),
-
-  exportAttendees: (id: number) =>
-    api.get(`/events/${id}/attendees/export`, { responseType: 'blob' }),
-
-  getMyRegistrations: (page: number = 0) =>
-    api.get('/registrations/my', { params: { page, size: 10 } }),
-
   getComments: (id: number, page = 0, size = 20) =>
     api.get(`/events/${id}/comments`, { params: { page, size } }),
 
   addComment: (id: number, message: string) =>
     api.post(`/events/${id}/comments`, { message }),
-
-  getAnalytics: (id: number) =>
-    api.get(`/events/${id}/analytics`),
 }

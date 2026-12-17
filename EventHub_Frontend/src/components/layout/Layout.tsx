@@ -93,14 +93,12 @@ export default function Layout() {
 
   // ─── Determine search placeholder based on route ───
   const getSearchPlaceholder = () => {
-    if (location.pathname.includes('registrations')) return 'Search your registrations...'
     if (location.pathname.includes('my-events')) return 'Search your events...'
     return 'Search events, categories...'
   }
 
   const navLinks = [
     { label: 'Browse', to: '/', icon: '🏠' },
-    ...(isAuthenticated ? [{ label: 'My Registrations', to: '/my-registrations', icon: '🎫' }] : []),
     ...(isHost ? [
       { label: 'My Events', to: '/my-events', icon: '📋' },
       { label: 'Create Event', to: '/events/create', icon: '✨' },
@@ -331,7 +329,6 @@ export default function Layout() {
           <nav className="flex-1 flex flex-col gap-1">
             {[
               { label: 'My Profile', icon: '👤', to: '/profile' },
-              { label: 'My Registrations', icon: '🎫', to: '/my-registrations' },
               ...(isHost ? [
                 { label: 'My Events', icon: '📋', to: '/my-events' },
                 { label: 'Create Event', icon: '✨', to: '/events/create' },
@@ -414,7 +411,6 @@ export default function Layout() {
                   { label: 'Browse Events', to: '/' },
                   { label: 'Create Account', to: '/register' },
                   { label: 'Host an Event', to: '/register' },
-                  { label: 'My Registrations', to: '/my-registrations' },
                 ].map(item => (
                   <li key={item.label}>
                     <Link to={item.to} className="text-parchment-200/50 hover:text-gold text-sm font-sans transition-colors">
