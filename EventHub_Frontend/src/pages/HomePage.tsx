@@ -20,15 +20,6 @@ const CATEGORIES = [
   { label: 'Other',        icon: '⭐', value: 'Other' },
 ]
 
-// ─── EVENT TYPE FILTER OPTIONS ───
-const EVENT_TYPES: { label: string; value: EventFilters['eventType'] | undefined }[] = [
-  { label: 'All Types',    value: undefined },
-  { label: '👤 Solo',      value: 'SOLO' },
-  { label: '👥 Team',      value: 'TEAM' },
-  { label: '📢 Open',      value: 'CROWD' },
-]
-
-
 // ─── Compact Stats Banner ───
 
 function StatsBanner({ totalElements }: { totalElements: number }) {
@@ -121,23 +112,6 @@ function FilterChipsBar({
   onClear: () => void
   totalActive: number
 }) {
-  const [typeOpen, setTypeOpen]   = useState(false)
-  const [availOpen, setAvailOpen] = useState(false)
-  const typeRef  = useRef<HTMLDivElement>(null)
-  const availRef = useRef<HTMLDivElement>(null)
-
-  // Close dropdowns on outside click
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (typeRef.current  && !typeRef.current.contains(e.target as Node))  setTypeOpen(false)
-      if (availRef.current && !availRef.current.contains(e.target as Node)) setAvailOpen(false)
-    }
-    document.addEventListener('mousedown', handler)
-    return () => document.removeEventListener('mousedown', handler)
-  }, [])
-
-  const activeType = EVENT_TYPES.find(t => t.value === filters.eventType)
-
   return (
     <div className="flex items-center gap-2 flex-wrap">
 
@@ -154,67 +128,6 @@ function FilterChipsBar({
           <span className="chip-count">{totalActive}</span>
         </button>
       )}
-
-      {/* Event Type Dropdown */}
-      <div className="relative" ref={typeRef}>
-        <button
-          onClick={() => setTypeOpen(o => !o)}
-          className={`filter-chip ${filters.eventType ? 'active' : ''}`}
-        >
-          {activeType?.label ?? 'Team Size'}
-          <svg className={`w-3.5 h-3.5 transition-transform ${typeOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-          </svg>
-        </button>
-
-        {typeOpen && (
-          <div className="absolute top-full left-0 mt-1.5 bg-white border border-ink-900/10 rounded-xl shadow-xl z-30 py-1.5 min-w-[140px] animate-fade-in">
-            {EVENT_TYPES.map(t => (
-              <button
-                key={t.label}
-                onClick={() => { onChange({ eventType: t.value }); setTypeOpen(false) }}
-                className={`w-full text-left px-4 py-2 text-sm font-sans transition-colors ${
-                  filters.eventType === t.value || (!filters.eventType && !t.value)
-                    ? 'text-ink-900 font-semibold bg-gold/10'
-                    : 'text-ink-600 hover:bg-parchment-100'
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Availability chip */}
-      <div className="relative" ref={availRef}>
-        <button
-          onClick={() => setAvailOpen(o => !o)}
-          className={`filter-chip ${filters.available ? 'active' : ''}`}
-        >
-          Availability
-          <svg className={`w-3.5 h-3.5 transition-transform ${availOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-          </svg>
-        </button>
-
-        {availOpen && (
-          <div className="absolute top-full left-0 mt-1.5 bg-white border border-ink-900/10 rounded-xl shadow-xl z-30 py-1.5 min-w-[160px] animate-fade-in">
-            <button
-              onClick={() => { onChange({ available: undefined }); setAvailOpen(false) }}
-              className={`w-full text-left px-4 py-2 text-sm font-sans transition-colors ${!filters.available ? 'text-ink-900 font-semibold bg-gold/10' : 'text-ink-600 hover:bg-parchment-100'}`}
-            >
-              All Events
-            </button>
-            <button
-              onClick={() => { onChange({ available: true }); setAvailOpen(false) }}
-              className={`w-full text-left px-4 py-2 text-sm font-sans transition-colors ${filters.available ? 'text-ink-900 font-semibold bg-gold/10' : 'text-ink-600 hover:bg-parchment-100'}`}
-            >
-              ✅ Open for Registration
-            </button>
-          </div>
-        )}
-      </div>
 
       {/* Active filters summary */}
       {filters.search && (
@@ -278,66 +191,6 @@ function Pagination({ page, totalPages, onChange }: { page: number; totalPages: 
   )
 }
 
-// ─── Mobile Filter Drawer ───
-function MobileFilterDrawer({
-  open,
-  onClose,
-  filters,
-  onChange,
-  onClear,
-}: {
-  open: boolean
-  onClose: () => void
-  filters: EventFilters
-  onChange: (f: Partial<EventFilters>) => void
-  onClear: () => void
-}) {
-  if (!open) return null
-  return (
-    <div className="fixed inset-0 z-50 xl:hidden">
-      <div className="absolute inset-0 bg-ink-900/50 backdrop-blur-sm" onClick={onClose} />
-      <div className="absolute bottom-0 left-0 right-0 bg-white rounded-t-2xl p-6 animate-slide-up">
-        <div className="flex items-center justify-between mb-5">
-          <h3 className="font-serif text-lg font-bold text-ink-900">Filters</h3>
-          <button onClick={onClear} className="text-xs text-crimson font-medium font-sans">Clear All</button>
-        </div>
-
-        <div className="space-y-5">
-          {/* Event Type */}
-          <div>
-            <h4 className="text-xs font-bold uppercase tracking-wider text-ink-500 mb-2.5">Event Type</h4>
-            <div className="flex flex-wrap gap-2">
-              {EVENT_TYPES.map(t => (
-                <button
-                  key={t.label}
-                  onClick={() => onChange({ eventType: t.value })}
-                  className={`filter-chip ${filters.eventType === t.value || (!filters.eventType && !t.value) ? 'active' : ''}`}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Availability */}
-          <div>
-            <h4 className="text-xs font-bold uppercase tracking-wider text-ink-500 mb-2.5">Availability</h4>
-            <div className="flex gap-2">
-              <button onClick={() => onChange({ available: undefined })} className={`filter-chip ${!filters.available ? 'active' : ''}`}>All Events</button>
-              <button onClick={() => onChange({ available: true })} className={`filter-chip ${filters.available ? 'active' : ''}`}>Open for Registration</button>
-            </div>
-          </div>
-
-        </div>
-
-        <button onClick={onClose} className="w-full btn-primary mt-6 py-3 rounded-xl">
-          Apply Filters
-        </button>
-      </div>
-    </div>
-  )
-}
-
 // ─── Main Page ───
 export default function HomePage() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -353,7 +206,6 @@ export default function HomePage() {
     category: urlCategory || undefined,
   })
 
-  const [mobileFilterOpen, setMobileFilterOpen] = useState(false)
 
   // Sync filters whenever URL search params change (navbar search, category links, etc.)
   useEffect(() => {
@@ -396,8 +248,9 @@ export default function HomePage() {
   }
 
   const activeFilterCount = [
-    filters.eventType,
-    filters.available,
+    filters.search,
+    filters.dateFrom,
+    filters.dateTo,
   ].filter(Boolean).length
 
   return (
@@ -434,15 +287,6 @@ export default function HomePage() {
                     {totalElements} events
                   </span>
                 )}
-                <button
-                  onClick={() => setMobileFilterOpen(true)}
-                  className="xl:hidden filter-chip"
-                >
-                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4h13M3 8h9M3 12h5" />
-                  </svg>
-                  Filters {activeFilterCount > 0 && <span className="chip-count">{activeFilterCount}</span>}
-                </button>
               </div>
             </div>
 
@@ -526,15 +370,6 @@ export default function HomePage() {
           Syncing Events...
         </div>
       )}
-
-      {/* Mobile Filter Drawer */}
-      <MobileFilterDrawer
-        open={mobileFilterOpen}
-        onClose={() => setMobileFilterOpen(false)}
-        filters={filters}
-        onChange={handleFilterChange}
-        onClear={handleClearFilters}
-      />
     </div>
   )
 }

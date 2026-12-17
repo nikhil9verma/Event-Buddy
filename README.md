@@ -1,354 +1,224 @@
-# EventHub 🎓
+# Event Buddy 🎓
 
-**EventHub** is a full-stack university event management platform where students can discover, register for, and manage campus events — from hackathons and competitions to cultural fests and workshops.
+**Event Buddy** is a campus event showcase. Hosts publish events (hackathons, workshops, fests, talks) and every event carries an **Apply** button that sends students to the host's own application link: a Google Form, Unstop page, Devfolio page or any other http(s) URL.
 
-> Inspired by platforms like Unstop, built for campus communities.
->
-> Live link-> https://event-hub-beta-cyan.vercel.app/ (may take few minutes due to cold start)
+Event Buddy does not take registrations itself. It shows events, and the host manages applications wherever they like.
 
 ---
 
 ## ✨ Features
 
-### For Students
-- 🔍 **Search & Discover** — Full-text search with live suggestions across all events
-- 📂 **Category Tabs** — Browse by Technology, Sports, Arts, Academic, Social, Career, Health
-- 🎫 **Register & Track** — Solo, team, and crowd-event registration flows
-- ⏳ **Waitlist System** — Auto-promoted when seats open
-- 🔔 **Email Notifications** — Registration confirmations and event reminders via Resend
-- ⭐ **Comments** — Review events you've attended
-- 👤 **Profile Management** — Course, batch, profile photo (Cloudinary)
+### Everyone
+- 🔍 **Search & discover**: search, category tabs and a date range filter
+- 🟢 **Apply button** on every event card and event page; it opens the host's link in a new tab
+- 💬 **Discussion**: logged-in users can comment on events
+- 👤 **Profile**: name, course, batch, profile photo, email change (OTP verified), password change
 
-### For Event Hosts
-- ✨ **Create & Manage Events** — Rich event creation with poster, stages, prizes, deadlines
-- 👥 **Team Events** — Configure min/max team size; invite teammates
-- 📊 **Analytics Dashboard** — Registration trends, fill rate, daily growth charts
-- 📬 **Attendee Management** — View registrations, export data, manage waitlist
-- 🗑️ **Event Lifecycle** — Active → Completed → Suspended states
+### Hosts (HOST)
+- ✨ **Create, edit and delete events** with poster, card image, stages, prizes and schedule
+- 🔗 **Apply link** (required): set while creating the event and change it at any time from Edit
+- 📋 **My Events**: the host's own events, each showing its apply link
 
-### For Admins (SUPER_ADMIN)
-- ⚙️ **Admin Dashboard** — Platform-wide user and event oversight
-- ✅ **Host Request Approval** — Review and approve HOST role requests
-- 🚫 **Event Moderation** — Suspend events violating platform policy
+### Admins (SUPER_ADMIN)
+- ✅ Approve or reject host requests
+- 👥 List hosts, demote a host, permanently delete a user
+
+Events move from **ACTIVE** to **COMPLETED** automatically once they end. Deleting an event marks it **SUSPENDED**.
 
 ---
 
-## 🏗️ Architecture
+## 🏗️ Project layout
 
 ```
-Event_Hub/
-├── EventHub Frontend/          # React + Vite + TypeScript SPA
+Event-Buddy/
+├── EventHub_Frontend/        # React 19 + Vite + TypeScript SPA
 │   └── src/
-│       ├── api/                # Axios API layer (Endpoints.ts)
+│       ├── api/              # Axios API layer (Endpoints.ts)
 │       ├── components/
-│       │   ├── layout/         # Navbar, Footer (Layout.tsx)
-│       │   ├── event/          # EventCard, FilterPanel, Modals
-│       │   └── common/         # ErrorBoundary, shared UI
-│       ├── pages/              # Route-level components
-│       │   ├── HomePage.tsx
-│       │   ├── EventDetailPage.tsx
-│       │   ├── CreateEventPage.tsx
-│       │   ├── AnalyticsPage.tsx
-│       │   ├── ProfilePage.tsx
-│       │   ├── LoginPage.tsx / RegisterPage.tsx
-│       │   └── AdminDashboard.tsx
-│       ├── store/              # Zustand auth store
-│       └── types/              # TypeScript interfaces
+│       │   ├── event/        # EventCard, ApplyButton, DeleteEventModal
+│       │   └── layout/       # Layout (navbar, footer)
+│       ├── pages/            # Home, EventDetail, CreateEvent, MyEvents, Profile, Admin, auth pages
+│       ├── store/            # Zustand auth store
+│       ├── types/            # TypeScript interfaces
+│       └── utils/            # applyLink (safe URL check)
 │
-└── eventhub-backend/           # Spring Boot 4 REST API
-    └── src/main/java/com/eventhub/eventhub_backend/
-        ├── controller/         # REST endpoints
-        │   ├── AuthController
-        │   ├── EventController
-        │   ├── RegistrationController
-        │   ├── NotificationController
-        │   └── AdminController
-        ├── service/            # Business logic
-        ├── entity/             # JPA entities
-        │   ├── User, Event, Registration
-        │   ├── EventStage, TeamMember
-        │   ├── Comment, Notification
-        │   └── HostRequest, VerificationToken
-        ├── repository/         # Spring Data JPA
-        ├── security/           # JWT auth + Spring Security
-        ├── config/             # CORS, Cloudinary, Mail, Redis
-        ├── scheduler/          # Event reminder cron jobs
-        ├── dto/                # Request / Response DTOs
-        └── exception/          # Global error handling
+└── eventhub-backend/         # Node.js + Express 5 REST API
+    ├── src/
+    │   ├── server.js         # Start-up: migrate, seed admins, listen, schedule jobs
+    │   ├── app.js            # Express app (helmet, CORS, rate limits, routes)
+    │   ├── config.js         # Environment variables
+    │   ├── db.js, migrate.js # pg pool + SQL migrations (src/migrations/*.sql)
+    │   ├── routes/           # auth, events, admin
+    │   ├── middleware/       # JWT auth, validation (zod), uploads, errors
+    │   ├── services/         # tokens, OTP, email, Cloudinary storage
+    │   ├── jobs/             # node-cron: complete finished events, clear old OTPs
+    │   └── utils/
+    └── test/                 # node:test + supertest against a real Postgres
 ```
 
 ---
 
-## 🛠️ Tech Stack
+## 🛠️ Tech stack
 
-### Frontend
-| Technology | Purpose |
+| Frontend | Backend |
 |---|---|
-| React 19 + TypeScript | UI framework |
-| Vite 7 | Build tool & dev server |
-| Tailwind CSS v4 | Utility-first styling |
-| TanStack Query v5 | Server state & caching |
-| React Router v7 | Client-side routing |
-| Zustand | Auth state management |
-| React Hook Form + Zod | Form validation |
-| Recharts | Analytics charts |
-| MUI (Avatar, Drawer) | Select UI components |
-| date-fns | Date formatting |
-
-### Backend
-| Technology | Purpose |
-|---|---|
-| Spring Boot 4 | Application framework |
-| Spring Security + JWT | Authentication & authorization |
-| Spring Data JPA + Hibernate | ORM & database access |
-| PostgreSQL (Neon) | Relational database |
-| Redis | Token blacklisting & caching |
-| Flyway | Database migrations |
-| Cloudinary | Image upload & CDN |
-| Resend | Transactional email |
-| Bucket4j | API rate limiting |
-| SpringDoc OpenAPI | Auto-generated API docs |
-| Docker | Containerization |
+| React 19 + TypeScript, Vite 7 | Node.js 22, Express 5 (ES modules) |
+| Tailwind CSS v4 | PostgreSQL via `pg`, plain SQL migrations |
+| TanStack Query v5, React Router v7 | JWT (`jsonwebtoken`), `bcryptjs` |
+| Zustand, React Hook Form + Zod | `zod` validation, `helmet`, `express-rate-limit` |
+| MUI (select components), date-fns | Cloudinary (images), Nodemailer (Gmail SMTP), `node-cron` |
 
 ---
 
-## 🚀 Getting Started
+## 🚀 Getting started
 
-### Deploy with Docker (Recommended)
-You can easily spin up both the frontend and backend using Docker Compose.
+### Option 1: Docker Compose
 
 ```bash
-docker-compose up --build
+docker compose up --build
 ```
-- **Frontend**: http://localhost
-- **Backend**: http://localhost:5000/api
 
----
+This starts Postgres, the API and the frontend:
+- Frontend: http://localhost
+- API: http://localhost:5000/api (health check: `/api/health`)
 
-### Manual Prerequisites
-- Node.js 18+ & npm
-- Java 21 + Maven 3.9+
-- PostgreSQL (or a [Neon](https://neon.tech) database)
-- Redis (local or cloud)
+The compose file has local-only credentials. Image upload and email are off unless you add the Cloudinary and Mail variables to the `backend` service.
 
----
+### Option 2: Run it yourself
 
-### Frontend Setup
+Prerequisites: Node.js 22+ and PostgreSQL 14+ (local, or a hosted database such as Neon).
+
+**Backend**
 
 ```bash
-cd "EventHub Frontend"
+cd eventhub-backend
 npm install
+cp .env.example .env
 ```
 
-Create a `.env` file in `EventHub Frontend/`:
-
-```env
-VITE_API_BASE_URL=http://localhost:5000
-```
-
-Start the dev server:
+Fill in `.env`; at minimum `DATABASE_URL` and `JWT_SECRET` (32+ characters). Then:
 
 ```bash
 npm run dev
-# Opens at http://localhost:5173
 ```
 
----
+The API runs at http://localhost:5000/api. Migrations run on start-up (or on their own with `npm run migrate`).
 
-### Backend Setup
+> ⚠️ Give Event Buddy its **own** database. Do not point it at another project's database.
+
+Without Mail settings, emails (including OTP codes) are written to the server log in development, so you can still sign up locally.
+
+**Frontend**
+
+```bash
+cd EventHub_Frontend
+npm install
+npm run dev
+```
+
+The app runs at http://localhost:5173. By default it calls `http://localhost:5000/api`; set `VITE_API_BASE_URL` to change that.
+
+**Tests**
+
+The backend tests need a Postgres database they may wipe:
 
 ```bash
 cd eventhub-backend
-```
-
-Configure `src/main/resources/application.properties` or set environment variables:
-
-```env
-# Database
-DB_URL=jdbc:postgresql://<host>/<db>?sslmode=require
-DB_USERNAME=<username>
-DB_PASSWORD=<password>
-
-# JWT
-JWT_SECRET=<256-bit-secret>
-JWT_EXPIRATION=2400000
-
-# Cloudinary
-CLOUDINARY_CLOUD_NAME=<name>
-CLOUDINARY_API_KEY=<key>
-CLOUDINARY_API_SECRET=<secret>
-
-# Email (Resend)
-APP_RESEND_API_KEY=<key>
-
-# Frontend URL (for CORS & email links)
-FRONTEND_URL=http://localhost:5173
-```
-
-Run the backend:
-
-```bash
-./mvnw spring-boot:run
-# API available at http://localhost:5000/api
+TEST_DATABASE_URL=postgres://postgres:postgres@localhost:5432/eventbuddy_test npm test
 ```
 
 ---
 
-### Docker (Backend)
+## 📡 API reference
 
-```bash
-cd eventhub-backend
-docker build -t eventhub-backend .
-docker run -p 5000:8080 \
-  -e DB_URL=<url> \
-  -e DB_USERNAME=<user> \
-  -e DB_PASSWORD=<pass> \
-  -e JWT_SECRET=<secret> \
-  eventhub-backend
-```
+Base URL: `http://localhost:5000/api`. Responses use `{ success, message, data, timestamp }`.
+
+### Auth: `/api/auth`
+| Method | Endpoint | Description | Auth |
+|---|---|---|---|
+| POST | `/register` | Start sign-up; emails an OTP | Public |
+| POST | `/verify-registration?email=&otp=` | Finish sign-up, returns tokens | Public |
+| POST | `/login` | Log in, returns tokens | Public |
+| POST | `/refresh` | New access token from a refresh token | Public |
+| POST | `/forgot-password` | Email a reset OTP | Public |
+| POST | `/reset-password` | Reset the password with the OTP | Public |
+| GET / PATCH | `/profile` | Read / update own profile | User |
+| POST | `/profile/email/request`, `/profile/email/verify` | Change email with an OTP | User |
+| POST | `/password` | Change password | User |
+| POST | `/avatar` | Upload profile photo | User |
+| POST | `/apply-host` | Ask to become a host | User |
+| DELETE | `/account` | Delete own account | User |
+
+### Events: `/api/events`
+| Method | Endpoint | Description | Auth |
+|---|---|---|---|
+| GET | `/` | List events (`search`, `category`, `dateFrom`, `dateTo`, `page`, `size`) | Public |
+| GET | `/:id` | Event details, including `applyLink` | Public |
+| GET | `/my-events` | The host's own events | HOST |
+| POST | `/` | Create an event (`applyLink` required) | HOST |
+| PUT | `/:id` | Update an event (owner or admin) | HOST |
+| DELETE | `/:id` | Delete (suspend) an event | HOST |
+| POST | `/:id/poster`, `/:id/card-image` | Upload images | HOST |
+| GET | `/:id/comments` | List comments | Public |
+| POST | `/:id/comments` | Add a comment | User |
+
+### Admin: `/api/admin`
+| Method | Endpoint | Description | Auth |
+|---|---|---|---|
+| GET | `/host-requests` | List host requests | SUPER_ADMIN |
+| POST | `/host-requests/:id/approve`, `/host-requests/:id/reject` | Decide a request | SUPER_ADMIN |
+| GET | `/hosts` | List hosts | SUPER_ADMIN |
+| POST | `/users/:id/demote` | Demote a host to student | SUPER_ADMIN |
+| DELETE | `/users/purge?email=` | Permanently delete a user | SUPER_ADMIN |
 
 ---
 
-## 📡 API Reference
+## 🔐 Roles
 
-Base URL: `http://localhost:5000/api`
+| Role | Can |
+|---|---|
+| `STUDENT` | Browse, apply through event links, comment, manage profile |
+| `HOST` | Everything above + create and manage their own events |
+| `SUPER_ADMIN` | Everything above + manage any event, approve hosts, manage users |
 
-Swagger UI available at: `http://localhost:5000/api/swagger-ui.html`
-
-### Authentication — `/api/auth`
-| Method | Endpoint | Description | Auth |
-|--------|----------|-------------|------|
-| POST | `/register` | Create new account | Public |
-| POST | `/login` | Login, returns JWT | Public |
-| POST | `/refresh` | Refresh access token | Public |
-| POST | `/forgot-password` | Send reset email | Public |
-| POST | `/reset-password` | Reset with token | Public |
-| GET | `/verify-email` | Verify email token | Public |
-| POST | `/logout` | Blacklist token | Bearer |
-
-### Events — `/api/events`
-| Method | Endpoint | Description | Auth |
-|--------|----------|-------------|------|
-| GET | `/` | List events (paginated, filtered) | Public |
-| GET | `/{id}` | Get event details | Public |
-| POST | `/` | Create event | HOST |
-| PUT | `/{id}` | Update event | HOST |
-| DELETE | `/{id}` | Delete event | HOST |
-| GET | `/{id}/analytics` | Event analytics | HOST |
-| GET | `/my` | Host's own events | HOST |
-| GET | `/{id}/attendees` | Attendee list | HOST |
-
-### Registrations — `/api/registrations`
-| Method | Endpoint | Description | Auth |
-|--------|----------|-------------|------|
-| POST | `/events/{id}` | Register for event | Student |
-| DELETE | `/events/{id}` | Cancel registration | Student |
-| GET | `/my` | My registrations | Student |
-| POST | `/events/{id}/team` | Register as team | Student |
-| POST | `/{id}/confirm` | Confirm pending invite | Student |
-
-### Admin — `/api/admin`
-| Method | Endpoint | Description | Auth |
-|--------|----------|-------------|------|
-| GET | `/users` | List all users | SUPER_ADMIN |
-| PUT | `/users/{id}/role` | Change user role | SUPER_ADMIN |
-| GET | `/host-requests` | Pending host requests | SUPER_ADMIN |
-| PUT | `/host-requests/{id}` | Approve/reject | SUPER_ADMIN |
-| PUT | `/events/{id}/suspend` | Suspend an event | SUPER_ADMIN |
+To become a host, a user requests it from their profile and a SUPER_ADMIN approves. SUPER_ADMIN accounts are created at start-up from `SUPER_ADMIN_EMAILS` and `SUPER_ADMIN_PASSWORD`.
 
 ---
 
-## 🔐 Roles & Permissions
+## ⚙️ Environment variables
 
-| Role | Capabilities |
-|------|-------------|
-| `STUDENT` | Browse, register, rate, comment, manage profile |
-| `HOST` | Everything STUDENT + create/manage events, view analytics |
-| `SUPER_ADMIN` | Everything HOST + user management, event moderation |
+### Backend (`eventhub-backend/.env`, see `.env.example`)
+| Variable | Required | Notes |
+|---|---|---|
+| `DATABASE_URL` | ✅ | Postgres connection string for Event Buddy's own database |
+| `DATABASE_SSL` | | `true` for Neon / hosted Postgres |
+| `JWT_SECRET` | ✅ | 32+ random characters |
+| `JWT_EXPIRATION_MS` | | Default `2400000` (40 minutes) |
+| `PORT` | | Default `5000` |
+| `NODE_ENV` | | `production` on the server |
+| `FRONTEND_URL` | | CORS origin, e.g. `https://your-app.vercel.app` |
+| `APP_TIMEZONE` | | Default `Asia/Kolkata` |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | | Image uploads |
+| `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | | Gmail SMTP (App Password) |
+| `SUPER_ADMIN_EMAILS`, `SUPER_ADMIN_PASSWORD` | | Admin accounts to create; password 12+ characters |
+| `RATE_LIMIT_ENABLED` | | Default `true` |
 
-> To become a HOST: request from your profile page → SUPER_ADMIN approves.
+### Frontend
+| Variable | Notes |
+|---|---|
+| `VITE_API_BASE_URL` | API base **including** `/api`, e.g. `https://your-api.onrender.com/api` |
+
+Never commit real secrets. `.env` files are git-ignored.
 
 ---
 
 ## 🌐 Deployment
 
-### Frontend — Vercel
-The frontend is pre-configured for Vercel with `vercel.json` (SPA redirect rules).
-
-```bash
-cd "EventHub Frontend"
-npm run build
-# Deploy /dist to Vercel
-```
-
-Set environment variable in Vercel:
-```
-VITE_API_BASE_URL=https://your-backend-url.com
-```
-
-### Backend — Any Docker Host (Railway, Render, Fly.io)
-```bash
-docker build -t eventhub-backend ./eventhub-backend
-# Push to your registry and deploy
-```
-
----
-
-## 📁 Environment Variables Summary
-
-### Frontend (`.env`)
-```env
-VITE_API_BASE_URL=http://localhost:5000
-```
-
-### Backend (`application.properties` / env vars)
-```env
-PORT=5000
-DB_URL=
-DB_USERNAME=
-DB_PASSWORD=
-JWT_SECRET=
-JWT_EXPIRATION=2400000
-CLOUDINARY_CLOUD_NAME=
-CLOUDINARY_API_KEY=
-CLOUDINARY_API_SECRET=
-APP_RESEND_API_KEY=
-MAIL_USERNAME=
-MAIL_PASSWORD=
-FRONTEND_URL=
-UPLOAD_DIR=./uploads
-```
-
----
-
-## 🗺️ Roadmap
-
-- [ ] Real-time notifications via WebSockets
-- [ ] Certificate generation for event attendance
-- [ ] QR code check-in at events
-- [ ] Event calendar view
-- [ ] Public event sharing links
-- [ ] Multi-college / multi-campus support
-
----
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create a feature branch — `git checkout -b feature/my-feature`
-3. Commit your changes — `git commit -m 'feat: add my feature'`
-4. Push to the branch — `git push origin feature/my-feature`
-5. Open a Pull Request
+- **Frontend (Vercel):** `vercel.json` has the SPA rewrite. Set `VITE_API_BASE_URL`.
+- **Backend (Render, Railway, Fly.io, ...):** either build `eventhub-backend/Dockerfile`, or use a Node service with build command `npm ci` and start command `npm start`. Set the environment variables above. Migrations run on every start.
 
 ---
 
 ## 📄 License
 
 This project is for educational and portfolio purposes.
-
----
-
-<div align="center">
-  <strong>Built with ❤️ for university students</strong><br/>
-  <sub>EventHub — Where campus life happens</sub>
-</div>

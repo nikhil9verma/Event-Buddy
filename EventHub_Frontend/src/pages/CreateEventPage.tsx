@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
 import { eventsApi } from '../api/Endpoints'
-import { useRef, useState, useEffect, useMemo } from 'react'
+import { useRef, useState, useMemo } from 'react'
 import { getImageUrl } from '../components/event/EventCard'
 
 const createSchema = (isEditing: boolean) => z.object({
@@ -15,16 +15,23 @@ const createSchema = (isEditing: boolean) => z.object({
     .max(2000, 'Description cannot exceed 2000 characters'),
   venue: z.string().min(3, 'Venue is required'),
   category: z.string().min(1, 'Category is required'),
-  maxParticipants: z.coerce.number().min(1).max(10000),
   eventDate: z.string().min(1, 'Event date is required'),
   eventEndTime: z.string().min(1, 'End time is required'),
-  registrationDeadline: z.string().optional().default(''),
-  reminderHours: z.coerce.number().min(1).max(24).optional().or(z.literal('')),
-  
+  applyLink: z.string()
+    .trim()
+    .min(1, 'Apply link is required')
+    .max(2048, 'Apply link is too long')
+    .refine((value) => {
+      try {
+        const url = new URL(value)
+        return (url.protocol === 'http:' || url.protocol === 'https:') && !!url.hostname
+      } catch {
+        return false
+      }
+    }, 'Enter a full link starting with https:// (e.g. a Google Form)'),
+
   contactEmail: z.string().email('Please provide a valid email').optional().or(z.literal('')),
   prizes: z.string().optional(),
-  minTeamSize: z.coerce.number().min(1).optional().default(1),
-  maxTeamSize: z.coerce.number().min(1).optional().default(1),
   
   stages: z.array(
     z.object({
@@ -34,20 +41,9 @@ const createSchema = (isEditing: boolean) => z.object({
     })
   ).optional().default([]),
 })
-.refine((data) => {
-  if (!data.registrationDeadline) return true; // Crowd events don't need deadline
-  return new Date(data.registrationDeadline) < new Date(data.eventDate);
-}, {
-  message: "Registration deadline must be before the event date",
-  path: ["registrationDeadline"],
-})
 .refine((data) => new Date(data.eventEndTime) > new Date(data.eventDate), {
   message: "End time must be after the start time",
   path: ["eventEndTime"],
-})
-.refine((data) => data.maxTeamSize >= data.minTeamSize, {
-  message: "Max team size cannot be smaller than min size",
-  path: ["maxTeamSize"],
 })
 .refine((data) => isEditing || new Date(data.eventDate) > new Date(), {
   message: "Event date must be in the future",
@@ -73,23 +69,11 @@ export default function CreateEventPage() {
   const [cardPreview, setCardPreview] = useState<string>('')
   const cardRef = useRef<HTMLInputElement>(null)
 
-  const [enableReminder, setEnableReminder] = useState(false)
-  const [isTeamEvent, setIsTeamEvent] = useState(false)
-  const [requiresRegistration, setRequiresRegistration] = useState(true) // ─── NEW STATE FOR CROWD EVENTS ───
-
   const { data: existingEvent, isLoading: isEventLoading } = useQuery({
     queryKey: ['event', Number(id)],
     queryFn: () => eventsApi.getEvent(Number(id)).then((r: any) => r.data.data ?? null),
     enabled: isEditing,
   })
-
-  useEffect(() => {
-    if (existingEvent) {
-      setEnableReminder(existingEvent.reminderHours != null && existingEvent.reminderHours > 0)
-      setIsTeamEvent(existingEvent.maxTeamSize > 1)
-      setRequiresRegistration(existingEvent.requiresRegistration !== false)
-    }
-  }, [existingEvent])
 
   const schema = useMemo(() => createSchema(isEditing), [isEditing])
 
@@ -102,13 +86,9 @@ export default function CreateEventPage() {
       eventEndTime: existingEvent.eventEndTime ? existingEvent.eventEndTime.slice(0, 16) : '',
       venue: existingEvent.venue,
       category: existingEvent.category,
-      maxParticipants: existingEvent.maxParticipants,
-      registrationDeadline: existingEvent.registrationDeadline ? existingEvent.registrationDeadline.slice(0, 16) : '',
-      reminderHours: existingEvent.reminderHours || '', 
+      applyLink: existingEvent.applyLink || '',
       contactEmail: existingEvent.contactEmail || '',
       prizes: existingEvent.prizes || '',
-      minTeamSize: existingEvent.minTeamSize || 1,
-      maxTeamSize: existingEvent.maxTeamSize || 1,
       stages: existingEvent.stages?.map((s: any) => ({
         ...s,
         stageDate: s.stageDate ? s.stageDate.slice(0, 16) : ''
@@ -126,15 +106,7 @@ export default function CreateEventPage() {
       const payload = {
         ...data,
         eventDate: data.eventDate.length === 16 ? data.eventDate + ':00' : data.eventDate,
-        registrationDeadline: !requiresRegistration 
-          ? (data.eventDate.length === 16 ? data.eventDate + ':00' : data.eventDate)
-          : (data.registrationDeadline && data.registrationDeadline.length === 16 ? data.registrationDeadline + ':00' : data.registrationDeadline),
-        reminderHours: (enableReminder && data.reminderHours) ? Number(data.reminderHours) : null,
-        
-        requiresRegistration: requiresRegistration, // Pass the toggle state
-        maxParticipants: requiresRegistration ? data.maxParticipants : 99999, // Ignore limits if crowd event
-        minTeamSize: requiresRegistration && isTeamEvent ? data.minTeamSize : 1,
-        maxTeamSize: requiresRegistration && isTeamEvent ? data.maxTeamSize : 1,
+        eventEndTime: data.eventEndTime.length === 16 ? data.eventEndTime + ':00' : data.eventEndTime,
 
         stages: data.stages.map(stage => ({
           ...stage,
@@ -273,14 +245,7 @@ export default function CreateEventPage() {
 
         {/* Logistics */}
         <div className="card p-5 space-y-4">
-          <div className="flex items-center justify-between border-b border-ink-900/5 pb-3">
-            <h2 className="font-serif text-lg text-ink-900">Logistics</h2>
-            <label className="inline-flex items-center cursor-pointer gap-3">
-              <span className="text-sm font-bold text-ink-600">Requires Registration</span>
-              <input type="checkbox" checked={requiresRegistration} onChange={e => setRequiresRegistration(e.target.checked)} className="sr-only peer" />
-              <div className="relative w-11 h-6 bg-ink-900/20 rounded-full peer-checked:bg-gold transition-all after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full"></div>
-            </label>
-          </div>
+          <h2 className="font-serif text-lg text-ink-900">Schedule</h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
@@ -295,48 +260,21 @@ export default function CreateEventPage() {
             </div>
           </div>
           
-          {requiresRegistration && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 animate-fade-in">
-              <div>
-                <label className="label">Registration Deadline *</label>
-                <input {...register('registrationDeadline')} type="datetime-local" className="input-field" />
-                {errors.registrationDeadline && <p className="text-crimson text-xs mt-1">{errors.registrationDeadline.message}</p>}
-              </div>
-              <div>
-                <label className="label">Max Participants / Teams *</label>
-                <input {...register('maxParticipants')} type="number" className="input-field" />
-                {errors.maxParticipants && <p className="text-crimson text-xs mt-1">{errors.maxParticipants.message}</p>}
-              </div>
-            </div>
-          )}
         </div>
 
-        {/* Team Requirements (Only shown if registration is required) */}
-        {requiresRegistration && (
-          <div className="card p-5 space-y-4 border-l-4 border-gold animate-fade-in">
-            <div className="flex items-center justify-between">
-              <h2 className="font-serif text-lg text-ink-900">Team Requirements</h2>
-              <label className="relative inline-flex items-center cursor-pointer">
-                <input type="checkbox" checked={isTeamEvent} onChange={e => setIsTeamEvent(e.target.checked)} className="sr-only peer" />
-                <div className="w-11 h-6 bg-ink-900/20 rounded-full peer-checked:bg-gold transition-all after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full"></div>
-              </label>
-            </div>
-            {isTeamEvent && (
-              <div className="grid grid-cols-2 gap-4 pt-3 border-t border-ink-900/5">
-                <div>
-                  <label className="label">Min Team Size *</label>
-                  <input {...register('minTeamSize')} type="number" className="input-field" />
-                  {errors.minTeamSize && <p className="text-crimson text-xs mt-1">{errors.minTeamSize.message}</p>}
-                </div>
-                <div>
-                  <label className="label">Max Team Size *</label>
-                  <input {...register('maxTeamSize')} type="number" className="input-field" />
-                  {errors.maxTeamSize && <p className="text-crimson text-xs mt-1">{errors.maxTeamSize.message}</p>}
-                </div>
-              </div>
-            )}
+        {/* How to apply */}
+        <div className="card p-5 space-y-3 border-l-4 border-gold">
+          <h2 className="font-serif text-lg text-ink-900">How to Apply</h2>
+          <p className="text-xs text-ink-500 leading-relaxed">
+            Every event shows an <span className="font-bold">Apply</span> button. Paste the link where people should apply,
+            such as a Google Form, Unstop page or your club's registration page. You can change it any time.
+          </p>
+          <div>
+            <label className="label">Apply Link *</label>
+            <input {...register('applyLink')} type="url" inputMode="url" className="input-field" placeholder="https://forms.gle/..." />
+            {errors.applyLink && <p className="text-crimson text-xs mt-1">{errors.applyLink.message}</p>}
           </div>
-        )}
+        </div>
 
         {/* Prizes */}
         <div className="card p-5 space-y-4">

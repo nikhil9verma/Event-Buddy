@@ -1,11 +1,9 @@
-FROM maven:3.9.6-eclipse-temurin-21-alpine AS build
+FROM node:22-alpine
 WORKDIR /app
-COPY pom.xml .
+ENV NODE_ENV=production
+COPY package*.json ./
+RUN npm ci --omit=dev
 COPY src ./src
-RUN mvn clean package -DskipTests
-
-FROM eclipse-temurin:21-jre-alpine
-WORKDIR /app
-COPY --from=build /app/target/*.jar app.jar
+USER node
 EXPOSE 5000
-ENTRYPOINT ["java", "-jar", "app.jar"]
+CMD ["node", "src/server.js"]

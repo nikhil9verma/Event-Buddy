@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
-import { format, formatDistanceToNow, isPast } from 'date-fns'
-import { Event } from '../../types'
+import { format } from 'date-fns'
+import type { Event } from '../../types'
+import ApplyButton from './ApplyButton'
 
 export const getImageUrl = (url?: string) => {
   if (!url) return 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?q=80&w=2070&auto=format&fit=crop'
@@ -22,46 +23,11 @@ function getCategoryStyle(category: string) {
   return CATEGORY_COLORS[category] ?? { bg: 'bg-ink-50', text: 'text-ink-700' }
 }
 
-// ─── Deadline chip ───
-function DeadlineChip({ deadline }: { deadline: string }) {
-  const date = new Date(deadline)
-  if (isPast(date)) {
-    return (
-      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-crimson bg-crimson/10 border border-crimson/20 rounded-full px-2 py-0.5 font-sans">
-        Reg. Closed
-      </span>
-    )
-  }
-  return (
-    <span className="inline-flex items-center gap-1 text-[10px] font-bold text-ink-700 bg-parchment-100 border border-ink-900/10 rounded-full px-2 py-0.5 font-sans">
-      🗓 {formatDistanceToNow(date, { addSuffix: true }).replace('in about', 'in').replace('in less than', 'in <')}
-    </span>
-  )
-}
-
 export default function EventCard({ event, featured }: { event: Event; featured?: boolean }) {
   if (!event) return null
 
-  const isCrowdEvent  = event.requiresRegistration === false
   const isCompleted   = event.status === 'COMPLETED'
   const isSuspended   = event.status === 'SUSPENDED'
-  const isTeamEvent   = event.maxTeamSize > 1 && !isCrowdEvent
-
-  const teamText = isCrowdEvent
-    ? 'Crowd Event'
-    : isTeamEvent
-      ? (event.minTeamSize === event.maxTeamSize
-          ? `Team of ${event.maxTeamSize}`
-          : `Team (${event.minTeamSize}–${event.maxTeamSize})`)
-      : 'Solo Event'
-
-  const fillPct        = Math.min(100, (event.registrationCount / Math.max(1, event.maxParticipants)) * 100)
-  const isWaitlist     = event.registrationCount >= event.maxParticipants
-  const isUserRegistered   = event.currentUserRegistrationStatus === 'REGISTERED'
-  const isUserWaitlisted   = event.currentUserRegistrationStatus === 'WAITLIST'
-  const isPendingInvite    = event.currentUserRegistrationStatus === 'PENDING_INVITATION'
-  const isIncomplete       = event.currentUserRegistrationStatus === 'INCOMPLETE'
-  const isPastDeadline     = isPast(new Date(event.registrationDeadline))
 
   const catStyle = getCategoryStyle(event.category)
 
@@ -133,79 +99,17 @@ export default function EventCard({ event, featured }: { event: Event; featured?
             🕐 {format(new Date(event.eventDate), 'h:mm a')}
           </span>
 
-          {/* Team type */}
-          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium font-sans ${
-            isCrowdEvent  ? 'bg-indigo-50 text-indigo-600' :
-            isTeamEvent   ? 'bg-amber-50 text-amber-700' :
-                            'bg-parchment-100 text-ink-600'
-          }`}>
-            {isCrowdEvent ? '📢' : isTeamEvent ? '👥' : '👤'} {teamText}
-          </span>
-
-          {/* Deadline */}
-          {!isCrowdEvent && <DeadlineChip deadline={event.registrationDeadline} />}
         </div>
 
-        {/* Registration progress (not for crowd events) */}
-        {!isCrowdEvent && (
-          <div>
-            <div className="flex justify-between items-center text-[10px] font-bold uppercase tracking-wider mb-1.5">
-              <span className="text-ink-500">{event.registrationCount} registered</span>
-              {isWaitlist ? (
-                <span className="text-crimson">{event.waitlistCount} on waitlist</span>
-              ) : (
-                <span className={event.availableSeats <= 5 ? 'text-amber-500' : 'text-ink-400'}>
-                  {event.availableSeats} spots left
-                </span>
-              )}
-            </div>
-            <div className="w-full bg-ink-100 rounded-full h-1.5 overflow-hidden">
-              <div
-                className={`h-full rounded-full transition-all duration-1000 ${
-                  fillPct >= 100 ? 'bg-crimson' : fillPct > 80 ? 'bg-amber-500' : 'bg-sage'
-                }`}
-                style={{ width: `${fillPct}%` }}
-              />
-            </div>
-          </div>
-        )}
-
         {/* ── CTA Button ── */}
-        <div className="mt-auto pt-1">
-          {isCrowdEvent ? (
-            <Link to={`/events/${event.id}`} className="block w-full text-center py-2.5 rounded-xl text-sm font-bold shadow-sm bg-indigo-50 text-indigo-600 border border-indigo-200 hover:bg-indigo-100 transition-colors">
-              📢 View Event Info
-            </Link>
-          ) : isUserRegistered ? (
-            <Link to={`/events/${event.id}`} className="block w-full text-center py-2.5 rounded-xl text-sm font-bold shadow-sm bg-sage/10 text-sage border border-sage/30 hover:bg-sage/20 transition-colors">
-              ✅ You're Registered
-            </Link>
-          ) : isUserWaitlisted ? (
-            <Link to={`/events/${event.id}`} className="block w-full text-center py-2.5 rounded-xl text-sm font-bold shadow-sm bg-amber-50 text-amber-600 border border-amber-200 hover:bg-amber-100 transition-colors">
-              ⏳ On Waitlist
-            </Link>
-          ) : isPendingInvite ? (
-            <Link to={`/events/${event.id}`} className="block w-full text-center py-2.5 rounded-xl text-sm font-bold shadow-sm bg-blue-600 text-white hover:bg-blue-700 transition-colors">
-              👋 Confirm Invite
-            </Link>
-          ) : isIncomplete ? (
-            <Link to={`/events/${event.id}`} className="block w-full text-center py-2.5 rounded-xl text-sm font-bold shadow-sm bg-amber-100 text-amber-700 border border-amber-200 hover:bg-amber-200 transition-colors">
-              ⚠️ Incomplete Team
-            </Link>
-          ) : (
-            <Link
-              to={`/events/${event.id}`}
-              className={`block w-full text-center py-2.5 rounded-xl text-sm font-bold transition-all shadow-sm ${
-                isCompleted || isSuspended || isPastDeadline
-                  ? 'bg-parchment-100 text-ink-500 hover:bg-parchment-200'
-                  : isWaitlist
-                    ? 'bg-ink-900 text-white hover:bg-ink-800 hover:-translate-y-0.5'
-                    : 'bg-gold text-ink-900 hover:bg-gold-light hover:-translate-y-0.5 shadow-gold/30'
-              }`}
-            >
-              {isCompleted || isSuspended ? 'View Details' : isPastDeadline ? 'Registration Closed' : isWaitlist ? 'Join Waitlist' : 'View & Register'}
-            </Link>
-          )}
+        <div className="mt-auto pt-1 grid grid-cols-2 gap-2">
+          <Link
+            to={`/events/${event.id}`}
+            className="flex items-center justify-center py-2.5 rounded-xl text-sm font-bold border border-ink-900/10 text-ink-700 bg-white hover:bg-parchment-100 transition-colors"
+          >
+            Details
+          </Link>
+          <ApplyButton event={event} />
         </div>
       </div>
     </div>

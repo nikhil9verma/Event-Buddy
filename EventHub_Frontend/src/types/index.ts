@@ -1,6 +1,5 @@
 export type Role = 'STUDENT' | 'HOST' | 'SUPER_ADMIN'
-export type EventStatus = 'ACTIVE' | 'FULL' | 'SUSPENDED' | 'COMPLETED' 
-export type RegistrationStatus = 'REGISTERED' | 'WAITLIST' | 'CANCELLED' | 'PENDING_INVITATION'| 'INCOMPLETE'
+export type EventStatus = 'ACTIVE' | 'SUSPENDED' | 'COMPLETED'
 export type HostRequestStatus = 'PENDING' | 'APPROVED' | 'REJECTED'
 
 export interface User {
@@ -19,18 +18,6 @@ export interface EventStage {
   title: string;
   description?: string;
   stageDate: string;
-}
-
-export interface Attendee {
-  userId: number;
-  name: string;
-  email: string;
-  course?: string;
-  batch?: string;
-  status: RegistrationStatus;
-  registeredAt: string;
-  teamName?: string;
-  teammates?: { name: string; email: string }[];
 }
 
 export interface AuthResponse {
@@ -53,26 +40,16 @@ export interface Event {
   eventEndTime?: string
   venue: string
   category: string
-  maxParticipants: number
-  registrationDeadline: string
   posterUrl?: string       // hero image — event detail page
   cardImageUrl?: string    // thumbnail — event listing cards
   status: EventStatus
-  reminderHours: number
-  hostId: number
+  hostId: number | null
   hostName: string
   hostImageUrl?: string
-  registrationCount: number
-  waitlistCount: number
-  availableSeats: number
   createdAt: string
   updatedAt: string
-  requiresRegistration: boolean;
-  currentUserRegistrationStatus?: RegistrationStatus
-  
-  // ─── NEW: Flexible Event & Team Fields ───
-  minTeamSize: number;
-  maxTeamSize: number;
+  /** Where people apply for the event (set by the host). Older events may not have one. */
+  applyLink: string | null
   contactEmail?: string;
   prizes?: string;
   stages?: EventStage[];
@@ -89,16 +66,6 @@ export interface HostRequest {
   resolvedAt?: string
 }
 
-export interface Registration {
-  id: number
-  userId: number
-  userName: string
-  eventId: number
-  eventTitle: string
-  status: RegistrationStatus
-  registeredAt: string
-}
-
 export interface Comment {
   id: number
   userId: number
@@ -106,33 +73,6 @@ export interface Comment {
   userImageUrl?: string
   message: string
   createdAt: string
-}
-
-export interface Rating {
-  id: number
-  userId: number
-  userName: string
-  stars: number
-  createdAt: string
-}
-
-export interface Notification {
-  id: number
-  title: string
-  message: string
-  read: boolean
-  createdAt: string
-}
-
-export interface Analytics {
-  eventId: number
-  eventTitle: string
-  totalRegistrations: number
-  waitlistCount: number
-  fillPercentage: number
-  maxParticipants: number
-  availableSeats: number
-  dailyRegistrationCounts: Array<{ date: string; count: number }>
 }
 
 export interface ApiResponse<T> {
@@ -155,10 +95,8 @@ export interface PageResponse<T> {
 export interface EventFilters {
   search?: string
   category?: string
-  available?: boolean
   dateFrom?: string
   dateTo?: string
   page?: number
   size?: number
-  eventType?: 'ALL' | 'SOLO' | 'TEAM' | 'CROWD';
 }
